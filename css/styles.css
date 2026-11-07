@@ -50,3 +50,48 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   body { background: #fff; }
   @page { margin: 12mm; }
 }
+
+/* ===================== v2: responsive y componentes nuevos ===================== */
+html { -webkit-text-size-adjust: 100%; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 9999px; flex-shrink: 0; }
+.tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: thin; }
+.tab { padding: .55rem .9rem; white-space: nowrap; font-size: .85rem; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; color: #64748b; }
+.tab:hover { color: #1e40af; } .tab.on { color: #1d4ed8; border-bottom-color: #1d4ed8; font-weight: 600; }
+.stepper { display: flex; gap: 4px; }
+.step { flex: 1; min-width: 0; }
+.step i { display: block; height: 6px; border-radius: 3px; background: #e2e8f0; }
+.step.done i { background: #1d4ed8; } .step.cur i { background: #f59e0b; }
+.step span { display: none; margin-top: .25rem; font-size: .65rem; line-height: 1.1; color: #64748b; }
+.step.cur span { color: #b45309; font-weight: 600; }
+@media (min-width: 768px) { .step span { display: block; } }
+.kanban { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+.kcol { flex: 0 0 17rem; scroll-snap-align: start; background: #e2e8f0; border-radius: .75rem; padding: .5rem; max-height: 70vh; overflow-y: auto; }
+.kcard { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .55rem .65rem; margin-bottom: .5rem; cursor: pointer; }
+.kcard:hover { border-color: #60a5fa; box-shadow: 0 1px 6px rgba(30,64,175,.15); }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .75rem .9rem; }
+.skel { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: .5rem; }
+@keyframes sk { to { background-position: -200% 0; } }
+.empty { text-align: center; color: #94a3b8; padding: 2rem 1rem; font-size: .9rem; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.cursor-row { cursor: pointer; }
+details > summary { cursor: pointer; list-style: none; } details > summary::-webkit-details-marker { display: none; }
+
+/* Tablas que se apilan como tarjetas en móvil */
+@media (max-width: 767px) {
+  .tbl-stack thead { display: none; }
+  .tbl-stack, .tbl-stack tbody { display: block; width: 100%; }
+  .tbl-stack tr { display: block; border: 1px solid #e2e8f0; border-radius: .75rem; margin: .6rem; padding: .35rem .2rem; background: #fff; }
+  .tbl-stack td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border: 0 !important; padding: .25rem .6rem; text-align: right; }
+  .tbl-stack td::before { content: attr(data-label); font-weight: 600; color: #64748b; font-size: .72rem; text-align: left; flex-shrink: 0; }
+  .tbl-stack td.act { justify-content: flex-end; flex-wrap: wrap; padding-top: .5rem; }
+  .tbl-stack td.act::before { display: none; }
+  .tbl-wrap { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .modal-sheet { margin: 0 !important; border-radius: 0 !important; min-height: 100vh; }
+  .inp { font-size: 16px; padding: .6rem .7rem; }
+  .btn-primary, .btn-secondary, .btn-danger { min-height: 2.6rem; justify-content: center; }
+  .icon-btn { padding: .4rem .6rem; font-size: .85rem; }
+  .kcol { flex-basis: 85%; }
+  .cal-d { min-height: 3.1rem; padding: .15rem; }
+  .cal-chip { font-size: 0; height: 6px; padding: 0; margin-top: 2px; border-radius: 3px; }
+  #toast-root { left: .75rem; right: .75rem; bottom: .75rem; }
+}

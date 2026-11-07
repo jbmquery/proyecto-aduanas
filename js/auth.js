@@ -48,8 +48,8 @@ const Auth = (() => {
       e.preventDefault();
       err.classList.add('hidden'); btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Verificando…';
       try {
-        await login(form.usuario.value, form.password.value);
-        form.password.value = '';
+        await login(form.elements.usuario.value, form.elements.password.value);
+        form.elements.password.value = '';
         onSuccess();
       } catch (ex) {
         err.textContent = ex.message; err.classList.remove('hidden');

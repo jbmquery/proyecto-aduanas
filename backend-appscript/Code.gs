@@ -5,7 +5,7 @@
  * La seguridad la da el token de sesión (no la URL). GET no expone datos.
  */
 const CFG = {
-  VERSION: '1.0.0',
+  VERSION: '2.0.0',
   ROOT_FOLDER: 'VUCE_SYSTEM_FILES',
   SESSION_SECONDS: 6 * 3600,          // máximo permitido por CacheService
   MAX_FILE_BYTES: 8 * 1024 * 1024,
@@ -17,7 +17,11 @@ const CFG = {
     csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword' },
   // Datos del emisor del comprobante SIMULADO (confirmar razón social legal exacta)
   EMISOR: { ruc: '20602228810', razon: 'M & V GRUPO LOGISTICO S.A.C.',
-    direccion: 'CAL. ALFONSO UGARTE NRO. 262 INT. 10 URB. JORGE CHAVEZ ET. UNO - CALLAO' }
+    direccion: 'CAL. ALFONSO UGARTE NRO. 262 INT. 10 URB. JORGE CHAVEZ ET. UNO - CALLAO' },
+  // Datos que aparecen en el Aviso de llegada (tomados de su aviso de muestra: CONFIRMAR antes de usar)
+  BANCOS: ['BANCO DE CREDITO DEL PERU Soles N°: 192-8747996-0-93 - CCI: 002-192008747996-0-9339',
+           'BANCO DE CREDITO DEL PERU Dólares Americanos N°: 192-2667215-1-74 - CCI: 002-192002667215-1-7438'],
+  CONTACTO: { horario: 'DE 08:30 A 01:00pm - 02:00 A 06:00pm', email: 'ameza@mvinterlog.com' }
 };
 const TZ = 'America/Lima';
 const ROLES_WRITE = ['ADMIN', 'OPERADOR'];
@@ -27,30 +31,60 @@ const ENTITIES = {
   clientes:   { sheet: 'CLIENTES', key: 'ID_Cliente', prefix: 'CLI', required: ['Nombre / Empresa', 'RUC / DNI'], nums: [] },
   calendario: { sheet: 'CALENDARIO_LLEGADAS', key: 'ID_Evento', prefix: 'EVT', required: ['Cliente', 'Fecha de Llegada'], nums: [] },
   ventas:     { sheet: 'REPORTE_VENTAS', key: 'N° de Orden', prefix: 'ORD', required: ['N° de Cliente'], nums: ['Monto CIF'] },
-  servicio:   { sheet: 'SERVICIO_INTEGRAL', key: 'N° de Ítem', prefix: 'ITM', required: ['Cliente'], nums: ['CBM', 'Peso Bruto'] }
+  servicio:   { sheet: 'SERVICIO_INTEGRAL', key: 'N° de Ítem', prefix: 'ITM', required: ['Cliente'], nums: ['CBM', 'Peso Bruto', 'Bultos'] },
+  permisos:   { sheet: 'PERMISOS', key: 'ID_Permiso', prefix: 'PER', required: ['ID_Expediente', 'N° de DR'], nums: [] },
+  plantillas: { sheet: 'PLANTILLAS_DOC', key: 'ID_Plantilla', prefix: 'PLA', required: ['Vía', 'Tipo_Documento', 'Condición'], nums: ['Plazo_Días'], admin: true },
+  raci:       { sheet: 'MATRIZ_RACI', key: 'ID_Raci', prefix: 'RAC', required: ['Etapa', 'Documento / Actividad'], nums: [], admin: true },
+  reglas:     { sheet: 'REGLAS_VALIDACION', key: 'ID_Regla', prefix: 'REG', required: ['Nombre', 'Campo', 'Tipo', 'Documento_A'], nums: ['Tolerancia'], admin: true },
+  parametros: { sheet: 'PARAMETROS', key: 'ID_Parametro', prefix: 'PAR', required: ['Clave', 'Valor'], nums: [], admin: true }
 };
+const PROTEGIDOS = { servicio: ['Etapa', 'Estado', 'Fecha de Cierre', 'Última Actualización', 'Referencia (Google Drive URL/ID)'] };
 
-const ACTIONS = {
-  'auth.login':               { pub: true, fn: authLogin_ },
-  'auth.logout':              { fn: authLogout_ },
-  'auth.me':                  { fn: (p, s) => ({ usuario: s.usuario, rol: s.rol }) },
-  'crud.list':                { fn: crudList_ },
-  'crud.create':              { fn: crudCreate_, roles: ROLES_WRITE },
-  'crud.update':              { fn: crudUpdate_, roles: ROLES_WRITE },
-  'crud.delete':              { fn: crudDelete_, roles: ROLES_DELETE },
-  'sunat.consultarRuc':       { fn: sunatConsultar_ },
-  'ventas.emitirComprobante': { fn: emitirComprobante_, roles: ROLES_WRITE },
-  'ventas.comprobantes':      { fn: comprobantesDeOrden_ },
-  'docs.upload':              { fn: docsUpload_, roles: ROLES_WRITE },
-  'docs.list':                { fn: docsList_ },
-  'dashboard.stats':          { fn: dashboardStats_ }
-};
+// Acciones resueltas de forma perezosa (las funciones viven en varios archivos .gs)
+function getActions_() {
+  const W = ROLES_WRITE, ADM = ['ADMIN'];
+  return {
+    'auth.login':               { pub: true, fn: (p, s, r) => authLogin_(p, s, r) },
+    'auth.logout':              { fn: (p, s, r) => authLogout_(p, s, r) },
+    'auth.me':                  { fn: (p, s) => ({ usuario: s.usuario, rol: s.rol }) },
+    'crud.list':                { fn: (p, s) => crudList_(p, s) },
+    'crud.create':              { fn: (p, s) => crudCreate_(p, s), roles: W },
+    'crud.update':              { fn: (p, s) => crudUpdate_(p, s), roles: W },
+    'crud.delete':              { fn: (p, s) => crudDelete_(p, s), roles: ROLES_DELETE },
+    'sunat.consultarRuc':       { fn: (p) => sunatConsultar_(p) },
+    'ventas.emitirComprobante': { fn: (p, s) => emitirComprobante_(p, s), roles: W },
+    'ventas.comprobantes':      { fn: (p) => comprobantesDeOrden_(p) },
+    'exp.ficha':                { fn: (p) => expFicha_(p) },
+    'exp.avanzar':              { fn: (p, s) => expAvanzar_(p, s), roles: W },
+    'exp.retroceder':           { fn: (p, s) => expRetroceder_(p, s), roles: W },
+    'exp.docEstado':            { fn: (p, s) => expDocEstado_(p, s), roles: W },
+    'exp.comentar':             { fn: (p, s) => expComentar_(p, s), roles: W },
+    'obs.crear':                { fn: (p, s) => obsCrear_(p, s), roles: W },
+    'obs.actualizar':           { fn: (p, s) => obsActualizar_(p, s), roles: W },
+    'verif.estado':             { fn: (p) => verifEstado_(p) },
+    'verif.guardar':            { fn: (p, s) => verifGuardar_(p, s), roles: W },
+    'verif.ejecutar':           { fn: (p, s) => verifEjecutar_(p, s), roles: W },
+    'verif.decidir':            { fn: (p, s) => verifDecidir_(p, s), roles: W },
+    'docs.upload':              { fn: (p, s) => docsUpload_(p, s), roles: W },
+    'docs.list':                { fn: (p) => docsList_(p) },
+    'docs.generar':             { fn: (p, s) => docsGenerar_(p, s), roles: W },
+    'torre.stats':              { fn: (p, s) => torreStats_(p, s) },
+    'alertas.atender':          { fn: (p, s) => alertasAtender_(p, s), roles: W },
+    'usuarios.lista':           { fn: () => usuariosLista_(), roles: ADM },
+    'usuarios.crear':           { fn: (p, s) => usuariosCrear_(p, s), roles: ADM },
+    'usuarios.estado':          { fn: (p, s) => usuariosEstado_(p, s), roles: ADM },
+    'usuarios.rol':             { fn: (p, s) => usuariosRol_(p, s), roles: ADM },
+    'usuarios.password':        { fn: (p, s) => usuariosPassword_(p, s), roles: ADM },
+    'sistema.respaldo':         { fn: (p, s) => { audit_(s.usuario, 'RESPALDO', 'sistema', '', ''); return crearRespaldo(); }, roles: ADM }
+  };
+}
 
 /* ============================ ENRUTADOR ============================ */
 function doGet() { return json_({ ok: true, service: 'VUCE API', version: CFG.VERSION }); }
 
 function doPost(e) {
   let req;
+  params_.c = null; // parámetros de negocio: se recargan en cada solicitud
   try { req = JSON.parse(e.postData.contents); }
   catch (err) { return json_({ ok: false, error: 'Solicitud inválida', code: 'BAD_REQUEST' }); }
   try {
@@ -63,7 +97,7 @@ function doPost(e) {
 }
 
 function route_(req) {
-  const a = ACTIONS[req && req.action];
+  const a = getActions_()[req && req.action];
   if (!a) fail_('Acción no soportada', 'NOT_FOUND');
   let session = null;
   if (!a.pub) {
@@ -183,8 +217,10 @@ function getSession_(token) {
   if (typeof token !== 'string' || token.length < 32) return null;
   const c = CacheService.getScriptCache(), k = 'S_' + sha_(token), raw = c.get(k);
   if (!raw) return null;
+  const ses = JSON.parse(raw);
+  if (c.get('REV_' + ses.usuario)) { c.remove(k); return null; } // acceso revocado por el administrador
   c.put(k, raw, CFG.SESSION_SECONDS); // expiración deslizante
-  return JSON.parse(raw);
+  return ses;
 }
 function authLogin_(p) {
   const user = String(p.usuario || '').trim().toLowerCase(), pwd = String(p.password || '');
@@ -217,14 +253,18 @@ function clean_(name, data) {
   SCHEMA[ENTITIES[name].sheet].forEach(c => { if (data[c] !== undefined && data[c] !== null) out[c] = String(data[c]).trim().slice(0, 2000); });
   return out;
 }
+function strip_(rows) { return rows.map(r => { const o = Object.assign({}, r); delete o._row; return o; }); }
+function checkAdmin_(e, s) { if (e.admin && s.rol !== 'ADMIN') fail_('Solo el administrador puede modificar la configuración', 'FORBIDDEN'); }
 function crudList_(p) {
-  return readAll_(ent_(p.entity).sheet).map(r => { delete r._row; return r; });
+  if (p.entity === 'usuarios') // lista mínima para asignar responsables (sin hashes)
+    return readAll_('USUARIOS').filter(u => String(u.Estado).toUpperCase() === 'ACTIVO').map(u => ({ Usuario: u.Usuario, Rol: u.Rol }));
+  return strip_(readAll_(ent_(p.entity).sheet));
 }
 function validate_(name, d, old, rows) {
   const e = ENTITIES[name], val = k => d[k] !== undefined ? d[k] : (old ? old[k] : '');
   e.required.forEach(k => { if (!String(val(k) || '').trim()) fail_('Campo obligatorio: ' + k, 'VALIDATION'); });
   Object.keys(d).forEach(k => {
-    if (/^Fecha/.test(k) && d[k] && !isDate_(d[k])) fail_('Fecha inválida en «' + k + '» (use AAAA-MM-DD)', 'VALIDATION');
+    if (/^(Fecha|ATA)/.test(k) && d[k] && !isDate_(d[k])) fail_('Fecha inválida en «' + k + '» (use AAAA-MM-DD)', 'VALIDATION');
   });
   e.nums.forEach(k => { if (d[k] && (isNaN(Number(d[k])) || Number(d[k]) < 0)) fail_('«' + k + '» debe ser un número ≥ 0', 'VALIDATION'); });
   if (name === 'clientes') {
@@ -234,38 +274,72 @@ function validate_(name, d, old, rows) {
     if (d['Correo'] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d['Correo'])) fail_('Correo inválido', 'VALIDATION');
   }
   if (name === 'ventas' && (!old || d['N° de Cliente'] !== old['N° de Cliente'])) checkClienteSunat_(val('N° de Cliente'));
+  if (name === 'servicio' && d['Vía'] && ['Marítima', 'Aérea', 'Terrestre'].indexOf(d['Vía']) < 0) fail_('Vía inválida', 'VALIDATION');
+  if (name === 'permisos' && !readAll_('SERVICIO_INTEGRAL').some(x => x['N° de Ítem'] === val('ID_Expediente'))) fail_('El expediente no existe', 'VALIDATION');
 }
 function crudCreate_(p, s) {
-  const name = p.entity, e = ent_(name), data = clean_(name, p.data || {});
+  const name = p.entity, e = ent_(name);
+  checkAdmin_(e, s);
+  const data = clean_(name, p.data || {});
   return withLock_(() => {
     const rows = readAll_(e.sheet);
     validate_(name, data, null, rows);
     data[e.key] = nextId_(rows, e.key, e.prefix);
     if (name === 'clientes') data['Fecha_Creacion'] = todayStr_();
+    if (name === 'servicio') {
+      data['Etapa'] = STAGES[0]; data['Estado'] = 'Recibido'; data['Última Actualización'] = nowStr_();
+      data['Fecha de Recepción'] = data['Fecha de Recepción'] || todayStr_();
+      data['Prioridad'] = data['Prioridad'] || 'Media'; data['Vía'] = data['Vía'] || 'Marítima';
+    }
     appendObj_(e.sheet, data);
+    if (name === 'servicio') {
+      expSyncChecklist_(data[e.key], s.usuario);
+      hito_(data[e.key], 'Etapa', 'Expediente creado', s.usuario, STAGES[0]);
+      expRecalc_(data[e.key]);
+    }
+    if (name === 'permisos') permisoSync_(data, s.usuario);
     audit_(s.usuario, 'CREAR', name, data[e.key], '');
     return { id: data[e.key] };
   });
 }
 function crudUpdate_(p, s) {
-  const name = p.entity, e = ent_(name), data = clean_(name, p.data || {});
+  const name = p.entity, e = ent_(name);
+  checkAdmin_(e, s);
+  const data = clean_(name, p.data || {});
   delete data[e.key]; delete data['Fecha_Creacion'];
+  (PROTEGIDOS[name] || []).forEach(k => delete data[k]);
   return withLock_(() => {
     const sh = sheet_(e.sheet), h = headersOf_(sh), row = findRow_(sh, h, e.key, p.id);
     if (!row) fail_('Registro no encontrado', 'NOT_FOUND');
     const rows = readAll_(e.sheet), old = rows.find(r => r._row === row);
     validate_(name, data, old, rows);
+    if (name === 'servicio') data['Última Actualización'] = nowStr_();
     const merged = Object.assign({}, old, data);
     sh.getRange(row, 1, 1, h.length).setValues([h.map(c => merged[c] !== undefined ? merged[c] : '')]);
-    audit_(s.usuario, 'EDITAR', name, p.id, Object.keys(data).filter(k => String(data[k]) !== String(old[k])).join(', '));
+    const changed = Object.keys(data).filter(k => k !== 'Última Actualización' && String(data[k]) !== String(old[k]));
+    if (name === 'servicio') {
+      const track = ['Fecha de Llegada (ETA)', 'ATA (Llegada real)', 'Responsable', 'Prioridad', 'DAM', 'Vía', 'Requiere permiso (Sí/No)', K_EST, 'Fecha Límite de Atención'];
+      const t = changed.filter(k => track.indexOf(k) >= 0);
+      if (t.length) hito_(p.id, changed.indexOf('Fecha de Llegada (ETA)') >= 0 ? 'CambioETA' : 'Cambio', t.map(k => k + ': «' + (old[k] || '—') + '» → «' + (data[k] || '—') + '»').join(' · '), s.usuario);
+      expSyncChecklist_(p.id, s.usuario); expRecalc_(p.id);
+    }
+    if (name === 'permisos') permisoSync_(merged, s.usuario);
+    audit_(s.usuario, 'EDITAR', name, p.id, changed.join(', '));
     return { id: p.id };
   });
 }
 function crudDelete_(p, s) {
   const name = p.entity, e = ent_(name);
+  checkAdmin_(e, s);
   return withLock_(() => {
     const sh = sheet_(e.sheet), row = findRow_(sh, headersOf_(sh), e.key, p.id);
     if (!row) fail_('Registro no encontrado', 'NOT_FOUND');
+    if (name === 'servicio') { // trazabilidad: no se elimina un expediente con historial
+      const has = readAll_('DOCUMENTOS').some(d => d.ID_Expediente === p.id) || readAll_('OBSERVACIONES').some(o => o.ID_Expediente === p.id);
+      if (has) fail_('Un expediente con documentos u observaciones no se elimina (trazabilidad). Ciérrelo en su lugar.', 'VALIDATION');
+      const cs = sheet_('CHECKLIST_EXPEDIENTE'), ch = readAll_('CHECKLIST_EXPEDIENTE').filter(c => c.ID_Expediente === p.id).map(c => c._row).sort((a, b) => b - a);
+      ch.forEach(r => cs.deleteRow(r));
+    }
     sh.deleteRow(row);
     audit_(s.usuario, 'ELIMINAR', name, p.id, '');
     return { id: p.id };
@@ -367,67 +441,4 @@ function magicOk_(ext, b) {
   if (ext === 'png') return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
   if (ext === 'jpg' || ext === 'jpeg') return b[0] === 0xff && b[1] === 0xd8;
   return true;
-}
-function docsUpload_(p, s) {
-  const oper = safeName_(p.operacion);
-  if (!oper) fail_('Indique la operación / DAM', 'VALIDATION');
-  const original = safeName_(p.nombre), ext = (original.split('.').pop() || '').toLowerCase();
-  if (!CFG.ALLOWED_EXT[ext]) fail_('Tipo de archivo no permitido (.' + ext + ')', 'VALIDATION');
-  if (!p.base64 || p.base64.length * 0.75 > CFG.MAX_FILE_BYTES) fail_('Archivo vacío o mayor a ' + (CFG.MAX_FILE_BYTES / 1048576) + ' MB', 'VALIDATION');
-  let bytes;
-  try { bytes = Utilities.base64Decode(p.base64); } catch (e) { fail_('Archivo corrupto', 'VALIDATION'); }
-  if (!magicOk_(ext, bytes.map(x => x & 0xff))) fail_('El contenido no coincide con la extensión .' + ext, 'VALIDATION');
-  const tipo = safeName_(p.tipoDoc || 'Otro');
-  return withLock_(() => {
-    const folder = opFolder_(oper, true);
-    const stamp = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss');
-    const file = folder.createFile(Utilities.newBlob(bytes, CFG.ALLOWED_EXT[ext], tipo + '_' + stamp + '_' + original));
-    const docs = readAll_('DOCUMENTOS').filter(d => d.Operacion === oper && d.Tipo_Documento === tipo);
-    const rec = { ID_Documento: nextId_(readAll_('DOCUMENTOS'), 'ID_Documento', 'DOC'), Operacion: oper, Tipo_Documento: tipo, Nombre_Archivo: original,
-      URL: file.getUrl(), File_ID: file.getId(), Version: String(docs.length + 1), Subido_Por: s.usuario, Fecha: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') };
-    appendObj_('DOCUMENTOS', rec);
-    audit_(s.usuario, 'SUBIR_DOCUMENTO', 'documentos', rec.ID_Documento, oper + ' / ' + tipo + ' v' + rec.Version);
-    return { documento: rec, folderUrl: folder.getUrl() };
-  });
-}
-function docsList_(p) {
-  const oper = safeName_(p.operacion), f = opFolder_(oper, false);
-  return {
-    folderUrl: f ? f.getUrl() : '',
-    documentos: readAll_('DOCUMENTOS').filter(d => d.Operacion === oper).map(d => { delete d._row; return d; }).reverse()
-  };
-}
-
-/* ============================ DASHBOARD ============================ */
-function dashboardStats_() {
-  const hoy = todayStr_(), ventas = readAll_('REPORTE_VENTAS'), serv = readAll_('SERVICIO_INTEGRAL'), cal = readAll_('CALENDARIO_LLEGADAS');
-  const alertas = [], K_ESTATUS = 'Estatus de la Carga (Entregado / No Entregado)';
-  ventas.forEach(v => {
-    if (/^s[ií]$/i.test(v['¿Regularizado? Sí / No'])) return;
-    const f = v['Fecha Límite de Regularización'];
-    if (!isDate_(f)) return;
-    const d = diffDays_(hoy, f);
-    if (d <= 5) alertas.push({ nivel: d < 0 ? 'critico' : 'atencion', tipo: 'Regularización', ref: v['N° de Orden'] + (v['DAM'] ? ' · DAM ' + v['DAM'] : ''), fecha: f,
-      mensaje: d < 0 ? 'Plazo vencido hace ' + (-d) + ' día(s)' : (d === 0 ? 'Vence hoy' : 'Vence en ' + d + ' día(s)') });
-  });
-  const activos = serv.filter(x => !/^entregado$/i.test(x[K_ESTATUS]));
-  activos.forEach(x => {
-    const eta = x['Fecha de Llegada (ETA)'], ref = x['N° de Ítem'] + ' · ' + x['Cliente'];
-    if (isDate_(eta)) {
-      const d = diffDays_(hoy, eta);
-      if (d < 0) alertas.push({ nivel: 'critico', tipo: 'ETA vencida', ref: ref, fecha: eta, mensaje: 'ETA pasó hace ' + (-d) + ' día(s) y la carga no figura como entregada' });
-      else if (d <= 7) alertas.push({ nivel: 'atencion', tipo: 'Arribo próximo', ref: ref, fecha: eta, mensaje: d === 0 ? 'Arriba hoy' : 'Arriba en ' + d + ' día(s)' });
-    }
-    if (!x['Referencia (Google Drive URL/ID)']) alertas.push({ nivel: 'info', tipo: 'Documentos', ref: ref, fecha: '', mensaje: 'Aún no hay documentos cargados en Drive' });
-  });
-  const rank = { critico: 0, atencion: 1, info: 2 };
-  alertas.sort((a, b) => rank[a.nivel] - rank[b.nivel]);
-  const arribos = cal.filter(c => isDate_(c['Fecha de Llegada']) && diffDays_(hoy, c['Fecha de Llegada']) >= 0 && diffDays_(hoy, c['Fecha de Llegada']) <= 14)
-    .sort((a, b) => a['Fecha de Llegada'].localeCompare(b['Fecha de Llegada']))
-    .map(c => ({ fecha: c['Fecha de Llegada'], cliente: c['Cliente'], puerto: c['Puerto'], estado: c['Estado'], ref: c['Referencia_Operacion'] }));
-  return {
-    kpis: { clientes: readAll_('CLIENTES').length, operacionesActivas: activos.length,
-      ventasPendientes: ventas.filter(v => !/^s[ií]$/i.test(v['¿Regularizado? Sí / No'])).length, arribos14d: arribos.length },
-    alertas: alertas.slice(0, 30), proximosArribos: arribos
-  };
 }

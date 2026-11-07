@@ -2,33 +2,40 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VUCE · Demo de gestión documentaria y operativa</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172554">
+  <title>VUCE · Gestión documentaria y operativa (demo)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e3a8a'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3EV%3C/text%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="text-slate-800">
-  <div id="app-shell" class="min-h-screen flex flex-col">
-    <header id="topbar" class="hidden bg-blue-950 text-white shadow">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2">
-        <a href="#/dashboard" class="text-lg font-bold tracking-wide">VUCE <span class="text-xs font-normal text-blue-300">demo</span></a>
-        <nav class="flex flex-1 flex-wrap gap-1 text-sm" id="nav">
-          <a data-route="dashboard" href="#/dashboard" class="rounded px-3 py-1.5 hover:bg-blue-800">Panel</a>
-          <a data-route="clientes" href="#/clientes" class="rounded px-3 py-1.5 hover:bg-blue-800">Clientes</a>
-          <a data-route="calendario" href="#/calendario" class="rounded px-3 py-1.5 hover:bg-blue-800">Calendario</a>
-          <a data-route="ventas" href="#/ventas" class="rounded px-3 py-1.5 hover:bg-blue-800">Ventas / Despachos</a>
-          <a data-route="importaciones" href="#/importaciones" class="rounded px-3 py-1.5 hover:bg-blue-800">Importaciones</a>
-        </nav>
-        <div class="flex items-center gap-3 text-sm">
-          <span id="user-chip" class="rounded-full bg-blue-900 px-3 py-1 text-xs"></span>
-          <button id="btn-logout" class="rounded border border-blue-400 px-3 py-1 text-xs hover:bg-blue-800">Salir</button>
+  <div id="app-shell" class="flex min-h-screen flex-col">
+    <header id="topbar" class="sticky top-0 z-40 hidden bg-blue-950 text-white shadow">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
+        <a href="#/torre" class="text-lg font-bold tracking-wide">VUCE <span class="text-xs font-normal text-blue-300">demo</span></a>
+        <button id="btn-menu" class="ml-auto rounded border border-blue-400 px-3 py-1 text-lg leading-none md:hidden" aria-label="Menú" aria-expanded="false">☰</button>
+        <div id="menu" class="hidden w-full flex-col gap-2 pb-2 md:flex md:w-auto md:flex-1 md:flex-row md:items-center md:pb-0">
+          <nav id="nav" class="flex flex-col gap-1 text-sm md:flex-1 md:flex-row md:flex-wrap">
+            <a data-route="torre" href="#/torre" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">🗼 Torre de control</a>
+            <a data-route="expedientes" href="#/expedientes" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">📁 Expedientes</a>
+            <a data-route="verificacion" href="#/verificacion" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">🔎 Verificación</a>
+            <a data-route="calendario" href="#/calendario" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">📅 Calendario</a>
+            <a data-route="ventas" href="#/ventas" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">🧾 Despachos</a>
+            <a data-route="clientes" href="#/clientes" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">👥 Clientes</a>
+            <a data-route="configuracion" href="#/configuracion" class="rounded px-3 py-2 hover:bg-blue-800 md:py-1.5">⚙️ Configuración</a>
+          </nav>
+          <div class="flex items-center gap-3 text-sm">
+            <span id="user-chip" class="rounded-full bg-blue-900 px-3 py-1 text-xs"></span>
+            <button id="btn-logout" class="rounded border border-blue-400 px-3 py-1 text-xs hover:bg-blue-800">Salir</button>
+          </div>
         </div>
       </div>
     </header>
-    <main id="view-root" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6"></main>
-    <footer class="py-3 text-center text-xs text-slate-400">
-      Aplicación demostrativa · No es la plataforma oficial VUCE ni emite comprobantes válidos ante SUNAT · La IA/validaciones solo alertan; decide el personal habilitado.
+    <main id="view-root" class="mx-auto w-full max-w-7xl flex-1 px-3 py-4 md:px-4 md:py-6"></main>
+    <footer class="px-3 py-3 text-center text-xs text-slate-400">
+      Demo · No es la plataforma oficial VUCE ni emite comprobantes válidos ante SUNAT · El módulo de verificación aplica reglas y alerta; la decisión es siempre del personal habilitado.
     </footer>
   </div>
   <div id="modal-root"></div>
@@ -39,6 +46,9 @@
   <script src="js/auth.js"></script>
   <script src="js/crud.js"></script>
   <script src="js/documents.js"></script>
+  <script src="js/verificacion.js"></script>
+  <script src="js/expediente.js"></script>
+  <script src="js/torre.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

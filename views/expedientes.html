@@ -1,0 +1,38 @@
+<script type="application/json">
+{"entity":"servicio","title":"Expedientes de importación","idKey":"N° de Ítem","fields":[
+ {"k":"N° de Ítem","l":"N° expediente","ro":1,"tb":1,"g":"Datos generales"},
+ {"k":"Cliente","r":1,"tb":1,"ref":{"entity":"clientes","value":"Nombre / Empresa","label":["Nombre / Empresa","RUC / DNI"]}},
+ {"k":"Vía","r":1,"o":["Marítima","Aérea","Terrestre"],"tb":1,"help":"Define el checklist documental (BL, AWB o carta porte)"},
+ {"k":"Régimen","o":["10 - Importación para el consumo","70 - Admisión temporal","80 - Depósito","Otro"]},
+ {"k":"Requiere permiso (Sí/No)","l":"¿Requiere permiso / DR?","o":["Sí","No"],"help":"Si es Sí, el Documento Resolutivo es obligatorio antes de preparar la DAM"},
+ {"k":"Prioridad","o":["Alta","Media","Baja"],"fmt":"prio"},
+ {"k":"Responsable","tb":1,"ref":{"entity":"usuarios","value":"Usuario","label":["Usuario","Rol"]}},
+ {"k":"Etapa","ro":1},
+ {"k":"Estado","ro":1,"tb":1,"fmt":"badge"},
+ {"k":"Fecha de Recepción","t":"date"},
+ {"k":"Fecha Límite de Atención","t":"date","help":"Plazo comprometido con el cliente"},
+ {"k":"Proveedor","g":"Transporte y carga"},
+ {"k":"Naviera"},{"k":"Nombre de la Nave"},
+ {"k":"Conocimiento de Embarque (HBL/AWB)","l":"HBL / AWB","tb":1},
+ {"k":"MBL"},{"k":"Contenedor"},{"k":"Tipo de Contenedor"},
+ {"k":"Tipo que se está utilizando","l":"Tipo de carga","o":["FCL","LCL","Aéreo","Consolidado"]},
+ {"k":"Puerto de embarque"},{"k":"Origen"},
+ {"k":"Fecha de Zarpe (ETD)","t":"date"},
+ {"k":"Fecha de Llegada (ETA)","t":"date","tb":1},
+ {"k":"ATA (Llegada real)","t":"date"},
+ {"k":"Peso Bruto","t":"number","ph":"kg"},{"k":"CBM","t":"number"},{"k":"Bultos","t":"number"},
+ {"k":"Almacén de destino"},{"k":"Express Release","o":["Sí","No"]},{"k":"Operador portuario"},
+ {"k":"Tipo de Mercancía","t":"textarea"},
+ {"k":"DAM","tb":1,"g":"Aduana y entrega","help":"Obligatoria para pasar a «Seguimiento del despacho»"},
+ {"k":"N° de Seguro"},{"k":"Certificado de Origen"},
+ {"k":"VoBo (Visto Bueno)","o":["Sí","No","Pendiente"],"fmt":"badge"},
+ {"k":"Estatus de la Carga (Entregado / No Entregado)","l":"Estatus de la carga","o":["Entregado","No Entregado"],"fmt":"badge"},
+ {"k":"Contacto (Teléfono/Correo/Dirección)","l":"Contacto","g":"Seguimiento"},
+ {"k":"Referencia del Partner"},{"k":"Fecha de Estatus","t":"date"},
+ {"k":"Reporte del Cliente","t":"textarea"},{"k":"Observación","t":"textarea"}
+]}
+</script>
+<div class="mb-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+  <b>Flujo:</b> Solicitud y recepción → Revisión → Observaciones y correcciones → Conformidad → Preparación de declaración / DAM → Seguimiento del despacho → Cierre.
+  Toque un expediente para abrir su ficha: checklist, versiones, observaciones, verificación, permisos y línea de tiempo.</div>
+<div id="crud-root"></div>

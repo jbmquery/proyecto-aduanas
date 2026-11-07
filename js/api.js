@@ -55,6 +55,6 @@ const Api = (() => {
     comprobantes: orden => call('ventas.comprobantes', { orden }),
     docsList: operacion => call('docs.list', { operacion }),
     docsUpload: payload => call('docs.upload', payload, { timeout: 120000 }),
-    stats: () => call('dashboard.stats')
+    stats: () => call('torre.stats')
   };
 })();

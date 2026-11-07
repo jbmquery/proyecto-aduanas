@@ -1,0 +1,43 @@
+<script type="application/json" id="cfg-plantillas">
+{"entity":"plantillas","title":"Plantillas de documentos por vía","idKey":"ID_Plantilla","adminOnly":true,"fields":[
+ {"k":"ID_Plantilla","l":"ID","ro":1},
+ {"k":"Vía","r":1,"o":["Marítima","Aérea","Terrestre","Todas"],"tb":1},
+ {"k":"Tipo_Documento","l":"Documento","r":1,"tb":1},
+ {"k":"Condición","r":1,"o":["SIEMPRE","PERMISO","OPCIONAL"],"tb":1,"help":"SIEMPRE = obligatorio · PERMISO = obligatorio si el expediente requiere permiso · OPCIONAL = cuando corresponda"},
+ {"k":"Etapa","o":["Solicitud y recepción","Revisión","Observaciones y correcciones","Conformidad","Preparación de declaración / DAM","Seguimiento del despacho","Cierre de operación"],"tb":1,"help":"Etapa hasta la cual debe estar en conformidad"},
+ {"k":"Responsable_Rol","l":"Responsable (rol)"},
+ {"k":"Plazo_Días","l":"Plazo (días desde recepción)","t":"number","tb":1},
+ {"k":"Descripción","t":"textarea"}]}
+</script>
+<script type="application/json" id="cfg-raci">
+{"entity":"raci","title":"Matriz RACI (responsables por etapa)","idKey":"ID_Raci","adminOnly":true,"fields":[
+ {"k":"ID_Raci","l":"ID","ro":1},
+ {"k":"Etapa","r":1,"tb":1,"o":["Solicitud y recepción","Revisión","Observaciones y correcciones","Conformidad","Preparación de declaración / DAM","Seguimiento del despacho","Cierre de operación"]},
+ {"k":"Documento / Actividad","r":1,"tb":1},
+ {"k":"R (Responsable)","tb":1,"help":"Ejecuta"},{"k":"A (Aprueba)","tb":1,"help":"Responde por el resultado"},
+ {"k":"C (Consultado)","tb":1},{"k":"I (Informado)","tb":1}]}
+</script>
+<script type="application/json" id="cfg-reglas">
+{"entity":"reglas","title":"Reglas de verificación","idKey":"ID_Regla","adminOnly":true,"fields":[
+ {"k":"ID_Regla","l":"ID","ro":1},
+ {"k":"Nombre","r":1,"tb":1},
+ {"k":"Campo","r":1,"help":"Campo del documento A (p. ej. Peso Bruto)"},
+ {"k":"Campo_B","l":"Campo en documento B","help":"Solo si se llama distinto"},
+ {"k":"Tipo","r":1,"o":["OBLIGATORIO","IGUAL","NUMERICO","CONTIENE","FECHA_MENOR_IGUAL"],"tb":1,"help":"IGUAL y CONTIENE ignoran mayúsculas, tildes y puntuación · NUMERICO usa tolerancia en %"},
+ {"k":"Documento_A","l":"Documento A","r":1,"tb":1,"o":["Factura Comercial","Documento de Transporte (BL/AWB/CRT)","Packing List","Comprobante de Pago"]},
+ {"k":"Documento_B","l":"Documento B","tb":1,"o":["Factura Comercial","Documento de Transporte (BL/AWB/CRT)","Packing List","Comprobante de Pago"]},
+ {"k":"Tolerancia","l":"Tolerancia (%)","t":"number","tb":1},
+ {"k":"Severidad","o":["Alta","Media","Baja"],"tb":1},
+ {"k":"Activa","o":["Sí","No"],"fmt":"badge","tb":1},
+ {"k":"Propuesta_Correccion","l":"Propuesta de corrección","t":"textarea"}]}
+</script>
+<script type="application/json" id="cfg-parametros">
+{"entity":"parametros","title":"Parámetros de alertas y semáforo","idKey":"ID_Parametro","adminOnly":true,"fields":[
+ {"k":"ID_Parametro","l":"ID","ro":1},{"k":"Clave","r":1,"tb":1},{"k":"Valor","r":1,"tb":1},{"k":"Descripción","tb":1,"t":"textarea"}]}
+</script>
+<div class="mb-3"><h2 class="text-lg font-semibold md:text-xl">⚙️ Configuración</h2>
+  <p class="text-sm text-slate-500">Estructura documental, responsables, reglas y accesos. Los cambios los realiza solo el administrador.</p></div>
+<div class="tabs mb-4" id="cfg-tabs" role="tablist">
+  <button class="tab on" data-t="plantillas">Plantillas</button><button class="tab" data-t="raci">Matriz RACI</button><button class="tab" data-t="reglas">Reglas</button>
+  <button class="tab" data-t="parametros">Parámetros</button><button class="tab" data-t="usuarios">Usuarios</button><button class="tab" data-t="sistema">Respaldo</button></div>
+<div id="cfg-pane"></div>

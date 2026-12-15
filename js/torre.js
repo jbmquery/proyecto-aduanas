@@ -84,7 +84,7 @@ const Torre = (() => {
     function draw() {
       const rows = lista(), K = D.kpis;
       root.innerHTML = `
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-lg font-semibold md:text-xl">🗼 Torre de control</h2>
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-lg font-semibold md:text-xl">🗼 Prevalidación Documentaria</h2>
           <p class="text-xs text-slate-500">Última actualización: <b>${esc(D.actualizado)}</b> · se refresca cada 5 min. Los datos sin fuente se muestran como «no disponible».</p></div>
           <div class="flex gap-2"><button type="button" class="btn-secondary" data-refresh>↻ Actualizar</button><button type="button" class="btn-secondary" data-csv>⬇ CSV</button></div></div>
         <div class="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
